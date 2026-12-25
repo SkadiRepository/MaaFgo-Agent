@@ -1,26 +1,26 @@
 # Server 酱 · 可选的微信 / App 提醒
 
-不用通知时什么都不用做。默认不联网推送、不启动后台进程，不要求手机 Root，也不需要安装另一个 Skill。推送由运行监听器的电脑发送；它不能接收微信指令，也不能自行唤醒 Agent、点游戏或重启作业。
+开启后，电脑上的监听器会通过 Server 酱把任务消息发到微信或 App。通知默认关闭。Server 酱只负责推送消息，不能通过微信控制游戏或唤醒 Agent。
 
 ## 快速开始
 
 1. 在 [Turbo](https://sct.ftqq.com/)、[Server 酱³](https://sc3.ft07.com/) 或 [Max](https://max.ft07.com/) 设置收件渠道，确认对应版本和账号支持你想用的微信或 App 渠道。模块按 [官方 SDK](https://github.com/easychen/serverchan-sdk) 的三种 SendKey 前缀选择服务，不能通过配置改成任意网址。
 2. 从 Skill 根目录运行以下命令，先在本机预览。把 [config.example.json](config.example.json) **复制到 Skill 外**的私人目录，副本取名为 serverchan.json。示例中用 ../private，按需改成自己的路径。副本里把 enabled 改为 true，label 改成可公开的关卡别名，其他项可暂不改。不要把真实姓名、UID、设备名或密钥写入配置。
 3. 在运行监听器的进程环境中设置 `SERVERCHAN_SENDKEY`。可用系统的环境变量界面或密钥管理器注入，重开终端后生效。不在聊天、命令行参数、日志、仓库里填密钥。仅设置变量不会发消息。
-4. 明确同意发送后才执行第二条命令，检查实际收件端。返回 sent 只表示服务端接受了请求，不代表微信已送达。未加 --send 的独立命令只做预览。
+4. 第一条命令只在本机预览。用户同意发送测试消息后，再执行带 `--send` 的第二条命令，检查手机是否收到。`sent` 表示服务端已接收请求。
 
 ~~~text
 python -B -X utf8 integrations/serverchan/notify.py --test
 python -B -X utf8 integrations/serverchan/notify.py --config ../private/serverchan.json --test --send
 ~~~
 
-在没有配置文件时只需预览。测试消息没有任务数据，不计入冷却。执行实发测试仍需已开启的包外配置。示例配置不能直接启用。
+测试消息不含任务数据，不计入冷却时间。发送前需要在仓库外创建并启用自己的配置文件，示例文件只供预览。
 
 ## 选择一种通知方式
 
 ### 直接提醒（direct）
 
-适合只用电脑挂机、不需要 Agent 先判断的场景。确认本机任务已运行，替换三个占位符。已有 [事件监听器](../../scripts/event_watcher.py) 时，在原监听命令上追加 --serverchan-config，不要再开一份。此参数配合已启用的 direct 配置即为实发开关。
+需要直接收到任务提醒时，选择 `direct`。确认任务正在运行，替换命令中的三个占位符。已有[监听器](../../scripts/event_watcher.py)时，给原命令加上 `--serverchan-config` 和已启用的配置文件路径即可，同一任务只运行一个监听器。
 
 ~~~text
 python -B -X utf8 scripts/event_watcher.py --port PORT --instance INSTANCE --task-id TASK_ID --event-on terminal --interval 6 --timeout 86400 --stale 600 --serverchan-config ../private/serverchan.json
@@ -28,12 +28,12 @@ python -B -X utf8 scripts/event_watcher.py --port PORT --instance INSTANCE --tas
 
 - 复用同一份本机状态和日志。terminal 跳过普通日志和中间状态。如果无法按实例区分日志或任务本来就很久不写日志，删掉 --stale 600。静默和接口错误都不是战斗失败的证据。
 - 监听器只输出一条本地 JSON 后退出，原退出码不变，推送结果在 stderr。遇到任务结束、异常、静默、切换任务或监听超时均会退出；宿主应按[恢复说明](../../references/recovery.md)复核后再挂。示例 86400 秒是监听时限，不是停刷时间。确认当前活动任务 ID 且连续两次看到 connected=false 时另发断连提示，不另开轮询。
-- 已知手动停止、取消、启动时已停、任务切换、监听时限到、日志新增默认不推。若客户端把手停也报成 Failed，直接模式无法区分；请改用下方的复核模式。
+- 监听器识别出手动停止、取消、启动时已停止、任务切换、监听超时或普通日志更新时，默认不推送。如果客户端把手动停止也标为 `Failed`，直接通知无法区分这两种情况，可改用下方的复核模式。
 - 不要将含原始日志的事件直接发到聊天或推送服务。监听器只把摘要交给通知模块。
 
 ### 复核后再提醒（agent_only）
 
-适合「能自己修就别叫我」。改为 `"mode": "agent_only"`。监听器只输出本地事件，不直接推送。已授权的 Agent 或本地处理器先核对任务和实机，排除已处理、已恢复、已换任务与手停。需要人工介入时才生成下例 JSON，保存在包外 ../private/event.json，调用一次通知工具。没有回调或处理器时请用 direct。
+只想在需要帮忙时收到消息，可设置 `"mode": "agent_only"`。监听器将事件交给已授权的 Agent 或本地程序检查。任务已恢复、已处理、已切换或手动停止时，无需提醒。确实需要用户操作时，把下例 JSON 保存在仓库外的 `../private/event.json`，调用一次通知工具。没有回调或处理程序时用 `direct`。
 
 ~~~json
 {"event":"inventory_full","task_id":"123","completed":126,"total":999,"needs_help":true}

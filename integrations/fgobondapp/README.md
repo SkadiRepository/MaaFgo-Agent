@@ -1,11 +1,11 @@
 # FGOBondApp 只读适配器
 
-把 [NOBU1999/FGOBondApp](https://github.com/NOBU1999/FGOBondApp) 本地 checkout 里的
+把 [NOBU1999/FGOBondApp](https://github.com/NOBU1999/FGOBondApp) 本地副本中的
 `data/pillar_frozen.db`（终章柱子战冻结快照）转换为供后续优化脚本使用的精简 JSON。
 
 - 上游许可证：**AGPL-3.0-only**（见上游 `LICENSE` / `package.json`）。
 - 核对版本：`package.json` **0.4.5**（本地核对 commit `511a2fc`，2026-12-23）。
-- 快照口径：上游仓库中的 [冻结脚本](https://github.com/NOBU1999/FGOBondApp/blob/511a2fceffdb963a75ce8ddc2ff7053ed38f017d/scripts/make_pillar_snapshot.cjs)（不在本包内） 生成，按简中服口径冻结
+- 数据来源：上游仓库的 [冻结脚本](https://github.com/NOBU1999/FGOBondApp/blob/511a2fceffdb963a75ce8ddc2ff7053ed38f017d/scripts/make_pillar_snapshot.cjs)生成的简中服数据快照
   （从者收录编号 ≤459、礼装 ≤2509；本地快照为 448 名从者、2509 张礼装，其中牵绊礼装 34 张）。
 - 本适配器是独立实现，只在运行时**只读**打开该库，不拷贝、不重分发上游代码或数据库；
   数据库及其内容的权利归上游及原权利方所有。上游更新后若表结构变化，需要重新核对本适配器。
@@ -47,12 +47,12 @@ python integrations/fgobondapp/adapter.py --repo <FGOBondApp 根目录> --owned 
 | `id` | 是 | 从者 `svtId`（正整数或纯数字字符串），必须存在于 `pillar_servants`。每个 id 最多一次。 |
 | `form` | 是 | 当前实际战斗形态：`initial` / `first` / `second` / `third` / `fourth`，或已实装灵衣 `costume_<costumeId>`。必须在该从者的阶段/灵衣特性表里有数据。 |
 | `room` | 是 | **已核实的可用牵绊余量**：从当前牵绊进度到**当前开放牵绊硬上限**（如 Lv10 或已开放的 Lv15）还能获得的**总牵绊点数**，不是到下一级的点数。必须已知、非负整数。 |
-| `grand` | 否 | 是否冠位（终章柱子战名单口径），布尔值，默认 `false`。 |
+| `grand` | 否 | 是否为冠位从者（终章讨伐战），布尔值，默认 `false`。 |
 
 ### `ces[]`（每项只允许 `id`）
 
 - 只列**自有且已满破**的牵绊礼装，写入 `equipId`；每张最多一次。
-- 上游快照的礼装效果已是满破口径（`[最大解放]`），因此输出直接使用库内数值。
+- 快照中的礼装效果均按满破计算（`[最大解放]`），因此输出直接使用库内数值。
 - 非牵绊礼装、活动限定礼装、不支持的加成类型、坏触发条件、以及特性条件不匹配任何已列从者当前形态的礼装都会被明确拒绝。
 - 下游 `scripts/bond_optimizer.py`（及 `schemas/box.schema.json`）最多接受 **16 张**候选礼装；`ces` 超过 16 项时适配器会整单报错（退出码 2，不产生输出文件），**不会自动截断，也不会扩大下游组合规模**。请从输入持有清单自行筛选：先移除当前队伍用不上、已被占用或对本队不生效的礼装，只保留最多 16 张后重试。
 
@@ -87,7 +87,7 @@ python integrations/fgobondapp/adapter.py --repo <FGOBondApp 根目录> --owned 
 
 - `id`：字符串（从者 `svtId` / 礼装 `equipId`）。
 - `name` / `cost`：直接取冻结快照的 `pillar_servants` / `pillar_crafts` 值（例如玛修在快照中 Cost 为 0，按原值输出）。
-- `traits`：`pillar_stage_traits`（或 `pillar_costume_traits`）中该形态的特性，剔除 `unknown`、去重排序，并按上游 `loadTraitTables` 口径补上自身特性 `svt:<从者id>`；不含灵衣混拼，`form` 原样回传。
+- `traits`：`pillar_stage_traits`（或 `pillar_costume_traits`）中该形态的特性，剔除 `unknown`、去重排序，并按上游 `loadTraitTables` 的规则补上自身特性 `svt:<从者id>`；不含灵衣混拼，`form` 原样回传。
 - `room`：原样回传已核实的整数余量。
 - `pct`：百分数（`bonus_value × 100`），整数时输出整数，`2.5%` 这类输出小数 `2.5`；只表示**自家位**效果。必须在 0 到 10000 之间且最多两位小数，否则报错（与下游 `pct` 规则一致）。
 - `when`：特性礼装的触发条件，**外层 OR、内层 AND**（与上游 `trigger_traits` 一致）；通用礼装为 `[]`。
@@ -107,8 +107,8 @@ python integrations/fgobondapp/adapter.py --repo <FGOBondApp 根目录> --owned 
 - 只做数据规范化，不计算队伍加成、先后排、Cost 上限、冠位第二礼装槽、满绊 25%/个人/光环/活动/玛修主线加成或最优分配。
 - 不支持助战礼装、自定义礼装、非满破礼装、其他活动加成、固定值加成（`flat`）与 `support_only` 类型。
 - 活动限定礼装一律拒绝：快照中的活动限定效果无法在通用场景核验，不会静默纳入。
-- 快照是人为冻结的简中服口径；与当前日服/国服实际进度可能不同（例如后续新从者、新礼装、特性修订），需以上游更新后的快照和本 README 的版本说明为准。
-- 灵衣形态特性直接取 `pillar_costume_traits` 对应行；若上游将来改变灵衣与本体特性的合并口径，本适配器需同步调整。
+- 快照记录的是特定版本的简中服数据，可能与当前日服或国服不同（例如后续新从者、新礼装、特性修订），需以上游更新后的快照和本 README 的版本说明为准。
+- 灵衣形态特性直接取 `pillar_costume_traits` 对应行；若上游将来改变灵衣与本体特性的合并规则，本适配器需同步调整。
 - 输出不包含账号标识或设备信息，但含私有持有情况，禁止随包分享；输入清单内容由调用方自行负责核实。
 
 ## 自测

@@ -7,7 +7,7 @@
 - [ ] `git status --short`、`git ls-files`、`git branch -a`、`git tag`：检查待审版本、其他分支、标签及未跟踪内容。核对提交者使用公开别名和非个人邮箱。
 - [ ] `git log --all --stat`：检查整个历史而非只看当前文件。检查仓库设置、Release 附件、CI 日志与制品、Issue、PR、Wiki、Pages 有没有意外公开的内容。
 - [ ] 使用独立安装的 [Gitleaks](https://github.com/gitleaks/gitleaks) 扫描工作树和所有本地引用。示例适用于 8.30，报告留在仓库外。无命中不代表人工审查可以省略。
-- [ ] 逐项查看示例、文档、测试夹具和字符串常量，确认只有合成数据。注意 SendKey、API token、登录响应、Cookie、Box、UID、设备名与序列号、局域网地址、个人路径、会话号、通知目标、私钥、备份及录屏。
+- [ ] 逐项查看示例、文档、测试夹具和字符串常量，确认示例只使用虚构数据，不含实际好友信息、私人作业或截图。注意 SendKey、API token、登录响应、Cookie、Box、UID、设备名与序列号、局域网地址、个人路径、会话号、通知目标、私钥、备份及录屏。
 
 ```sh
 gitleaks dir . --redact=100
@@ -16,8 +16,8 @@ gitleaks git . --log-opts="--all" --redact=100
 
 ## 2. 行为与功能
 
-- [ ] 先审代码，再在无真实凭据、无已连接设备的隔离目录运行 README 的离线示例和测试。记录 Python 版本、命令、结果。不要用真实 SendKey，也不要给通知预览加 `--send`。
-- [ ] 检查 `scripts/maafgo_client.py` 的目标与提交保护，`scripts/event_watcher.py` 的任务绑定，`scripts/task_manager.py` 的预算、手停、换任务和恢复判断。检查通知是否默认关闭、是否只发送允许的字段。
+- [ ] 先审代码，再在无真实凭据、无已连接设备的隔离目录运行 README 的离线示例和测试。记录 Python 版本、命令、结果。不要用真实 SendKey，也不要给通知预览加 `--send`。 在仓库根目录运行 `python -B -X utf8 -m unittest discover -s tests` 进行离线测试。
+- [ ] 检查 `scripts/maafgo_client.py` 的目标与提交保护，`scripts/event_watcher.py` 的任务绑定，`scripts/task_manager.py` 的预算、手动停止、换任务和恢复判断。检查通知是否默认关闭、是否只发送允许的字段。
 - [ ] 校对脚本和文档的能力边界。离线公式不是完整模拟器；羁绊适配器不附带数据库；唤醒 Agent 需要宿主支持。单元测试不是所有客户端、区服和设备的实机验证。
 - [ ] 核对 [NOTICE](../NOTICE) 和第三方代码、数据、素材来源。由维护者决定本项目的授权方式，不代上游授予许可。
 
