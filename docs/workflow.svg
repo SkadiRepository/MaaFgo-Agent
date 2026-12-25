@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="668" viewBox="0 0 1060 668" role="img" aria-labelledby="title desc">
+  <title id="title">MaaFgo Agent 工作流程</title>
+  <desc id="desc">Agent 连接设备、制定计划、处理异常。电脑上的 MaaFgo 操作模拟器或手机。监听任务日志后可发送提醒、记录进度或唤醒 Agent 复核。</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#93abc6"/>
+    </marker>
+    <marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#53dfca"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family:"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; font-size:22px; font-weight:600; fill:#f4f8ff; text-anchor:middle }
+    .sub { font-size:17px; font-weight:400; fill:#bcd1e8 }
+    .node rect { fill:#172638; stroke:#526982; stroke-width:1.6 }
+    .main rect { fill:#133968; stroke:#72b6ff; stroke-width:2.4 }
+    .main text { font-size:25px }
+    .wake rect { fill:#103b3d; stroke:#53dfca; stroke-width:2 }
+    .opt rect { fill:#15243a; stroke:#7897ba; stroke-dasharray:6 4 }
+  </style>
+  <rect width="1060" height="668" fill="#0d1521" rx="18"/>
+  <g fill="none" stroke="#93abc6" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#tip)">
+    <path d="M255 53H362"/>
+    <path d="M500 83V105H150V129"/>
+    <path d="M500 83V129"/>
+    <path d="M500 105H850V129"/>
+    <g stroke-dasharray="6 5">
+      <path d="M500 192V208H307V225"/>
+      <path d="M500 192V225"/>
+      <path d="M500 208H693V225"/>
+    </g>
+    <path d="M150 192V328H405V349"/>
+    <path d="M307 306V318H693V306" marker-end="none" stroke-dasharray="6 5"/>
+    <path d="M500 306V349"/>
+    <path d="M850 192V328H595V349"/>
+    <path d="M366 382H259"/>
+    <path d="M634 382H741"/>
+    <path d="M500 412V451"/>
+    <path d="M500 514V536H150V556"/>
+    <path d="M500 514V556"/>
+    <path d="M500 536H850V556"/>
+  </g>
+  <path d="M965 598H1016V53H639" fill="none" stroke="#53dfca" stroke-width="4" stroke-linejoin="round" marker-end="url(#back)"/>
+  <text x="834" y="40" class="sub" style="fill:#73e6d6">查看停因，判断是否继续</text>
+  <g class="node" transform="translate(150 53)">
+    <rect x="-105" y="-30" width="210" height="60" rx="12"/>
+    <text y="8">你的指令</text>
+  </g>
+  <g class="node main" transform="translate(500 53)">
+    <rect x="-134" y="-30" width="268" height="60" rx="12"/>
+    <text y="8">AI Agent</text>
+  </g>
+  <g class="node" transform="translate(150 162)">
+    <rect x="-105" y="-30" width="210" height="60" rx="12"/>
+    <text y="8">连接设备</text>
+  </g>
+  <g class="node" transform="translate(500 162)">
+    <rect x="-104" y="-30" width="208" height="60" rx="12"/>
+    <text y="8">制定计划</text>
+  </g>
+  <g class="node" transform="translate(850 162)">
+    <rect x="-105" y="-30" width="210" height="60" rx="12"/>
+    <text y="8">处理异常</text>
+  </g>
+  <g class="node opt" transform="translate(307 267)">
+    <rect x="-88" y="-39" width="176" height="78" rx="12"/>
+    <text y="-4">账号数据</text>
+    <text y="23" class="sub">Chaldea</text>
+  </g>
+  <g class="node opt" transform="translate(500 267)">
+    <rect x="-88" y="-39" width="176" height="78" rx="12"/>
+    <text y="-4">羁绊优化</text>
+    <text y="23" class="sub">FGOBondApp</text>
+  </g>
+  <g class="node opt" transform="translate(693 267)">
+    <rect x="-88" y="-39" width="176" height="78" rx="12"/>
+    <text y="-4">伤害计算</text>
+    <text y="23" class="sub">本地 / Laplace</text>
+  </g>
+  <g class="node main" transform="translate(500 382)">
+    <rect x="-134" y="-30" width="268" height="60" rx="12"/>
+    <text y="8">本机 MaaFgo</text>
+  </g>
+  <g class="node" transform="translate(150 382)">
+    <rect x="-105" y="-30" width="210" height="60" rx="12"/>
+    <text y="8">安卓模拟器</text>
+  </g>
+  <g class="node" transform="translate(850 382)">
+    <rect x="-105" y="-30" width="210" height="60" rx="12"/>
+    <text y="8">安卓手机</text>
+  </g>
+  <g class="node" transform="translate(500 484)">
+    <rect x="-134" y="-30" width="268" height="60" rx="12"/>
+    <text y="8">监听任务日志</text>
+  </g>
+  <g class="node" transform="translate(150 598)">
+    <rect x="-115" y="-39" width="230" height="78" rx="12"/>
+    <text y="-4">发送提醒</text>
+    <text y="23" class="sub">Server 酱 · 微信 / App</text>
+  </g>
+  <g class="node" transform="translate(500 598)">
+    <rect x="-115" y="-39" width="230" height="78" rx="12"/>
+    <text y="-4">记录周回结果</text>
+    <text y="23" class="sub">次数、耗时与停因</text>
+  </g>
+  <g class="node wake" transform="translate(850 598)">
+    <rect x="-115" y="-39" width="230" height="78" rx="12"/>
+    <text y="-4">唤醒 Agent</text>
+    <text y="23" class="sub">需宿主支持</text>
+  </g>
+</svg>
