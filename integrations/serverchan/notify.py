@@ -26,6 +26,7 @@ MESSAGES = {
     "stopped_unknown": "任务已停止，结果待确认",
     "watch_error": "监听异常，请核对本机连接",
     "stale": "长时间无新日志，请检查进度",
+    "no_clear": "日志有更新，长时间未见新结算，请检查进度",
     "disconnected": "设备连接已断开",
     "bond_rotated": "满牵绊换人成功",
     "bond_blocked": "满牵绊，换人需要协助",
@@ -95,7 +96,7 @@ def render(kind, cfg, event):
         done, total = event.get("completed"), event.get("total")
         if type(done) is int and type(total) is int and 0 <= done <= total < 10**7 and total:
             lines.append(f"进度：{done}/{total}")
-        if kind in {"failed", "stale", "stopped_unknown", "watch_error", "disconnected"}:
+        if kind in {"failed", "stale", "no_clear", "stopped_unknown", "watch_error", "disconnected"}:
             lines.append("请核对当前任务；已恢复、已换任务或手动停止时请忽略。")
     lines.append("通知时间：" + datetime.now().astimezone().isoformat(timespec="seconds"))
     return title, "\n\n".join(lines)

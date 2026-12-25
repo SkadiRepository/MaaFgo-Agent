@@ -8,6 +8,7 @@
   "events": [
     "failed",
     "stale",
+    "no_clear",
     "disconnected",
     "watch_error",
     "stopped_unknown",

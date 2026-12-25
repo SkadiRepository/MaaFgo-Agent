@@ -26,7 +26,8 @@ LABELS = {
     "completed": "本批完成",
     "stopped_unknown": "停止原因待确认",
     "disconnected": "连接中断",
-    "stale": "周回日志长时间无进展",
+    "stale": "长时间没有新日志，请检查进度",
+    "no_clear": "日志仍在更新，但长时间未见新的战斗结算，请复核",
     "watch_error": "监听异常",
     "rotation_review": "轮换数据待复核",
     "rotation_due": "候补或礼装需要复核",
@@ -87,6 +88,7 @@ class Guard:
             "stage",
             "port",
             "stale",
+            "no_clear",
             "trace",
             "rotation",
             "serverchan",
@@ -107,8 +109,11 @@ class Guard:
             if not exe.is_absolute() or exe.name.lower() not in ("codex.exe", "codex"):
                 raise ValueError("expected absolute Codex CLI path")
             uuid.UUID(c["thread"])
-        if type(c.get("stale", 600)) is not int or c.get("stale", 600) < 0:
-            raise ValueError("invalid stale seconds")
+        for field in ("stale", "no_clear"):
+            if type(c.get(field, 0)) is not int or c.get(field, 0) < 0:
+                raise ValueError(f"invalid {field} seconds")
+        if c.get("no_clear") and not c.get("trace"):
+            raise ValueError("no_clear needs a task-specific trace")
         self.c = c
         key = hashlib.sha256(f"{self.base}|{self.instance}".encode()).hexdigest()[:20]
         self.registry = Path.home() / ".maafgo-agent" / "guards"
@@ -277,6 +282,12 @@ class Guard:
             if s.get("trace_id", stat.st_ino) != stat.st_ino or stat.st_size < s["cursor"]:
                 raise ValueError("recognition log replaced")
             s["trace_id"] = stat.st_ino
+            # Log writes and completed battles are different signals. Persist both
+            # across scheduler invocations, including upgrades from older state files.
+            s.setdefault("clear_at", s["progress_at"])
+            s.setdefault("clear_count", s["completed"])
+            before = s["clear_count"]
+            grew = stat.st_size > s.get("trace_size", s["cursor"])
             if stat.st_size > s["cursor"]:
                 with trace.open("rb") as f:
                     f.seek(s["cursor"])
@@ -287,12 +298,32 @@ class Guard:
                             rb"\[auto_battle_repeat\] Battle (\d+)/(\d+) " + "成功".encode(), line
                         )
                         if match:
-                            s["completed"] = int(match[1])
+                            n, total = map(int, match.groups())
+                            cumulative = re.search("累计 ".encode() + rb"(\d+)", line[match.end():])
+                            if cumulative:
+                                n = int(cumulative[1])
+                            if s["clear_count"] < n <= total:
+                                s["clear_count"] = s["completed"] = n
+                                s["clear_at"] = now
                         s["cursor"] += len(line)
+            s["trace_size"] = max(stat.st_size, s["cursor"])
+            if grew:
                 s["progress_at"] = now
+            advanced = s["clear_count"] > before
+            if advanced or grew:
+                # Never retry an obsolete callback after progress resumes.
+                for item in s["events"].values():
+                    if item["event"] == "stale" or (advanced and item["event"] == "no_clear"):
+                        for channel, status in item["delivery"].items():
+                            if status == "pending":
+                                item["delivery"][channel] = "cancelled"
             stale = self.c.get("stale", 600)
-            if not final and stale and now - s["progress_at"] > stale:
-                self.event("stale", s["cursor"])
+            limit = self.c.get("no_clear", stale if s["clear_count"] else 0)
+            if not final:
+                if stale and now - s["progress_at"] >= stale:
+                    self.event("stale", s["trace_size"])
+                elif limit and s["progress_at"] > s["clear_at"] and now - s["clear_at"] >= limit:
+                    self.event("no_clear", s["clear_count"])
         if not final and self.c.get("rotation") and not self.s.get("rotation_blocked"):
             try:
                 if self.monitor is None:

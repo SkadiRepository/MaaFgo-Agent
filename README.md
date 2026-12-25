@@ -1,8 +1,8 @@
 # MaaFgo Agent
 
-供 AI Agent 使用的 FGO 周回技能。支持电脑上的安卓模拟器，以及电脑通过 ADB 连接的安卓手机。实际战斗由 [MaaFgo 桌面版](https://github.com/xlxyvergil/MaaFgo) 执行。
+这套 Skill 教 AI Agent 在电脑上使用 [MaaFgo](https://github.com/xlxyvergil/MaaFgo)。支持安卓模拟器，也支持通过 ADB 连接的安卓手机。
 
-可以只用其中一项功能。例如，拿一张攻略截图生成作业、估算一次宝具伤害，或者检查一项已经停止的周回。无需先导入完整账号。
+你可以发一张攻略截图，让 Agent 按你的练度配队、算伤害、写作业，不必先导入完整账号。如果 Agent 还能查看和操作游戏画面，也可以让它按关卡情况推进地图、切换队伍，再交给 MaaFgo 周回。遇到异常，Agent 按你事先给的规则处理。
 
 ## 从哪里开始
 
@@ -20,7 +20,7 @@
 
 把 [SKILL.md](SKILL.md) 和同目录文件一起交给能读取本地文件、执行命令的 Agent。附带脚本使用 Python 3.10+ 标准库。只做离线规划不用连接设备。
 
-- 实际周回：[MaaFgo 桌面版](https://github.com/xlxyvergil/MaaFgo/releases)，连接你选定的安卓模拟器或手机。
+- 实际操作：[MaaFgo 桌面版](https://github.com/xlxyvergil/MaaFgo/releases)，连接你选定的安卓模拟器或手机。
 - 按需选用：[Chaldea / Laplace](https://cn.chaldea.center/)（账号数据与战斗模拟） · [FGOBondApp](https://github.com/NOBU1999/FGOBondApp)（羁绊数据） · [Server 酱](integrations/serverchan/README.md)（消息提醒）。
 
 ## 可以直接这样问
@@ -54,7 +54,7 @@
 
 **MaaFgo 已经打开了，为什么 Agent 连不上？**
 
-先检查 Agent 能否访问 MaaFgo 的本机接口，端口和实例是否选对。当前版本没有兼容接口时，可以手动启动任务，或让支持桌面操作的 Agent 使用图形界面。见[本机控制](references/maafgo-control.md)。
+先核对 MaaFgo 桌面界面（MXU）的本机接口、端口和实例名。当前版本没有兼容接口时，可以手动启动，或让支持桌面操作的 Agent 使用图形界面。能读到任务状态但看不懂战斗日志时，仍可查看任务是否在运行，先别按日志统计局数或安排换人。见[本机控制](references/maafgo-control.md)。
 
 **周回中断后，怎么接着刷？**
 
@@ -66,11 +66,11 @@
 
 **为什么收到提醒后，Agent 没有自动续跑？**
 
-Server 酱只负责发消息。要自动续跑，运行 Agent 的软件还得能接收任务事件，并且你已允许 Agent 在对应情况下继续刷。见[异常处理](references/recovery.md)。
+Server 酱负责给你发消息，不会唤醒 Agent。[监听保活](references/watch-guard.md)支持通过 `codex queue` 唤醒会话；其他 Agent 需要接入各自的回调。收到事件后，Agent 还要核对停止原因和你允许续刷的条件。见[异常处理](references/recovery.md)。
 
 **一段时间没有新日志，就是卡死了吗？**
 
-不一定。加载、找助战或长回合都可能暂时没有日志。先看任务是否还在运行。仍不确定时，隔一会儿对比两张截图，别重复启动。
+不一定。加载、找助战或长回合都可能暂时没有日志。反过来，反复报错也会产生新日志。[监听保活](references/watch-guard.md)可以分别提醒「没有新日志」和「长时间没有新的通关记录」。先看任务是否还在运行。仍不确定时，隔一会儿对比两张截图，别重复启动。
 
 ## 离线试用
 

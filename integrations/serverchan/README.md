@@ -52,7 +52,7 @@ python -B -X utf8 integrations/serverchan/notify.py --config ../private/serverch
 
 | 来源 | 事件名 | 默认 |
 | --- | --- | --- |
-| 监听器 | failed（报错）、stopped_unknown（停因不明）、completed（明确成功）、stale（静默）、watch_error（监听异常）、disconnected（设备断连） | 开 |
+| 监听器 | failed（报错）、stopped_unknown（停因不明）、completed（明确成功）、stale（静默）、no_clear（有日志但长时间未见新结算，仅监听保活）、watch_error（监听异常）、disconnected（设备断连） | 开 |
 | 复核者提供 | bond_blocked（满绊待处理）、inventory_full（满仓）、quest_closed（关卡关闭）、recovered（已恢复）、needs_help（其他待处理） | 开 |
 | 复核者提供 | started（开始）、bond_rotated（自动换人成功） | 关 |
 
