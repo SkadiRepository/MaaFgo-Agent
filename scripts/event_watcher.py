@@ -112,6 +112,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-log-lines", type=int, default=20, help="事件中携带的新增日志行上限，默认 20")
     parser.add_argument("--stale", type=float, default=0, help="无新日志多少秒后通知；0 关闭。只用于可区分实例的日志")
     parser.add_argument("--max-errors", type=int, default=3, help="连续轮询错误上限，默认 3")
+    parser.add_argument("--rotation", type=Path,
+                        help="可选：根据本任务的独立战斗日志滚动预排候补，配合 --event-on terminal")
     parser.add_argument("--serverchan-config", type=Path,
                         help="可选：包外 Server 酱配置，enabled=true 时允许外发摘要，默认不启用")
     return parser
@@ -168,6 +170,8 @@ def _run(args: argparse.Namespace) -> int:
     if args.max_errors < 1:
         raise client.UsageError("--max-errors 至少为 1")
 
+    if args.rotation and args.event_on != "terminal":
+        raise client.UsageError("--rotation 请配合 --event-on terminal")
     read_logs = args.event_on in {"any", "log"} or args.stale > 0
     push = None
     if args.serverchan_config:
@@ -228,6 +232,33 @@ def _run(args: argparse.Namespace) -> int:
         return finish(make_event("error", instance, task_id, "unknown", elapsed(),
                                  base_details), client.EXIT_BLOCKED)
 
+    monitor = None
+    rotation_errors = (KeyError, ValueError, TypeError, AttributeError, OSError)
+
+    def check_rotation(summary):
+        nonlocal monitor
+        if not args.rotation:
+            return None
+        if set(summary.active_task_ids) != {task_id}:
+            return finish(make_event("rotation_review", instance, task_id, summary.status,
+                                     elapsed(), {"reason": "unknown active task"}), client.EXIT_BLOCKED)
+        try:
+            if monitor is None:
+                from rotation_queue import Monitor
+                monitor = Monitor(args.rotation, instance, task_id)
+            result = monitor.poll()
+        except rotation_errors as exc:
+            # Never forward account data, paths or the raw recognition trace.
+            return finish(make_event("rotation_review", instance, task_id, summary.status,
+                                     elapsed(), {"reason": type(exc).__name__}), client.EXIT_BLOCKED)
+        if result:
+            return finish(make_event("rotation_due", instance, task_id, summary.status,
+                                     elapsed(), result), client.EXIT_OK)
+        return None
+
+    rotation_result = check_rotation(baseline_summary)
+    if rotation_result is not None:
+        return rotation_result
     last_progress = _monotonic()
     prev_summary = baseline_summary
     prev_logs = baseline_logs
@@ -279,6 +310,10 @@ def _run(args: argparse.Namespace) -> int:
             prev_logs = current_logs
             continue
         unknowns = 0
+
+        rotation_result = check_rotation(summary)
+        if rotation_result is not None:
+            return rotation_result
 
         # 只复用当前请求。限定已验证的活动任务，连续两个明确的断连样本才通知。
         if push and kind == "active":

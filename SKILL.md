@@ -18,7 +18,7 @@ MaaFgo 负责周回，脚本负责计算和监听，Agent 负责制定方案、�
 | 看攻略、建队、打法、助战筛选 | [编队原则](references/team-building.md) → [原生作业](references/battle-script.md)，scripts/battle_builder.py |
 | 算宝具伤害、模拟整场战斗 | [伤害计算与 Laplace](references/damage.md)，scripts/np_damage.py |
 | 读取或更新持有情况 | [Box 管理](references/box-management.md)，scripts/box_manager.py |
-| 配羁绊礼装、安排满绊换人 | [羁绊优化](references/bond-optimization.md)，scripts/bond_optimizer.py；使用 FGOBondApp 数据时见[适配器](integrations/fgobondapp/README.md) |
+| 配羁绊礼装、安排满绊换人 | [羁绊优化](references/bond-optimization.md)，scripts/bond_optimizer.py；长时间周回用 scripts/rotation_queue.py 提前补候选、换人后重算礼装。使用 FGOBondApp 数据时见[适配器](integrations/fgobondapp/README.md) |
 | 设置次数和补给、统计进度、切换关卡 | [周回设置](references/operations.md)，scripts/task_manager.py |
 | 停止、报错、通知、恢复 | [异常决策](references/recovery.md) + [控制与监听](references/maafgo-control.md)，scripts/event_watcher.py |
 | 微信或 App 提醒、Server 酱、SendKey | [可选通知模块](integrations/serverchan/README.md)，integrations/serverchan/notify.py |

@@ -76,10 +76,11 @@ py -3 -B scripts/maafgo_client.py --port <PORT> stop --instance <INSTANCE> --tas
 
 ```
 py -3 -B scripts/event_watcher.py --host 127.0.0.1 --port <PORT> --instance <INSTANCE> --task-id <TASK_ID>
-    [--stale SECONDS] [--interval 2] [--timeout 600] [--request-timeout 5] [--event-on any|state|log|terminal] [--serverchan-config FILE] [--max-log-lines 20] [--max-errors 3]
+    [--stale SECONDS] [--interval 2] [--timeout 600] [--request-timeout 5] [--event-on any|state|log|terminal] [--rotation FILE] [--serverchan-config FILE] [--max-log-lines 20] [--max-errors 3]
 ```
 
 - 仅对给定实例与任务 ID 做只读 GET 轮询（`/maa/state` + `/logs`），不向 MaaFgo 发送 POST，不重启任务。默认无外发。只有指定 --serverchan-config 且包外配置显式启用 direct 才向 [Server 酱](../integrations/serverchan/README.md) 发摘要，并在配置旁记录冷却。
+- 开启[滚动预排](bond-optimization.md)用 `--event-on terminal --rotation FILE`。只在包外写候补草稿。`rotation_due` 提醒接手，`rotation_review` 要求复核输入或日志；均不直接操作游戏。
 - 推荐 --event-on state；不指定 --stale 时仅看状态。指定正数 --stale 时无新日志达设定秒数发 stale，不能单凭此判定卡死。多实例时只用能按实例区分的日志；不确定时关闭日志检测。
 - 启动时记录基线状态与所需日志；基线即发现任务不在运行 → 立刻发事件；基线无法识别/实例不存在 → 发 `error` 事件退出码 3。
 - 每轮顺序：先判终止/切换 → 日志新增 → 非终止状态变化 → 超时。

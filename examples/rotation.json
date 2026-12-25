@@ -1,0 +1,10 @@
+{
+  "party": [
+    {"slot":1, "id":"A", "extra_ce":"o"},
+    {"slot":4, "id":"B", "ce":"b"},
+    {"slot":5, "id":"D"}
+  ],
+  "queue": ["C"],
+  "lead":20,
+  "batch":8
+}

@@ -28,6 +28,7 @@
 !/examples/observed.json
 !/examples/owned.json
 !/examples/plan.json
+!/examples/rotation.json
 !/examples/task.json
 !/integrations/fgobondapp/README.md
 !/integrations/fgobondapp/adapter.py
@@ -55,6 +56,7 @@
 !/scripts/event_watcher.py
 !/scripts/maafgo_client.py
 !/scripts/np_damage.py
+!/scripts/rotation_queue.py
 !/scripts/task_manager.py
 !/tests/test_adapter.py
 !/tests/test_battle.py
