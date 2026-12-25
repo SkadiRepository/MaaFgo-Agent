@@ -3,7 +3,7 @@
 `scripts/battle_builder.py` 是离线工具：读取或生成 MaaFgo 原生编队方案（Chaldea `BattleShareData` 风格，加上 MaaFgo 编辑器扩展），只做结构化生成、修改、校验和摘要。它不启动模拟器/游戏、不连接任何服务，也不计算伤害或保证通关。
 
 - 运行环境：Python 3.10+，仅用标准库，UTF-8 JSON（允许带 BOM 读取，写出统一为无 BOM、`\n` 换行）。
-- **只写新文件**：`--output` 指向已存在的文件时直接拒绝，原文件不会被修改或覆盖。需要保留旧版时，先自行另存到项目外。
+- **只写新文件**：`--output` 指向已存在的文件、符号链接（含悬空符号链接），或路径中任一父级含悬空符号链接时直接拒绝，原文件不会被修改或覆盖。需要保留旧版时，先自行另存到项目外。
 - 仓库里的 `examples/battle.json`、`examples/battle-edit.json` 全部是虚构占位数据（`svtId`、礼装 ID 均为虚构），不是真实游戏记录或用户作业；请勿把真实账号、编队或作业数据写进公开示例。
 - 校验规则按当前 MaaFgo 原生 Battle 方案格式独立实现；字段 ID 是否在图鉴/账号中存在、技能是否真的需要我方目标、当回合发牌与冷却等，仍需由游戏或编辑器确认。
 
@@ -21,6 +21,8 @@ py -3 -B scripts/battle_builder.py edit examples/battle.json examples/battle-edi
 ```
 
 退出码：`0` 校验通过并已写出（如适用）；`1` 校验有错误（`build`/`edit` 此时不会写出文件）；`2` 参数、读写或 patch 结构错误，或输出文件已存在。
+
+校验报告最多列出 `MAX_ISSUES`（200）条问题；超出部分计入 `omitted`，`error_count`/`warning_count` 独立统计且不受截断影响，`valid` 依据完整错误计数。`build`/`edit` 的 `--json` 只向 stdout 输出单条 JSON（写出成功时含 `written` 路径字段），中文进度提示仅在非 `--json` 模式输出。
 
 ## 原生 JSON 结构
 
@@ -56,7 +58,8 @@ py -3 -B scripts/battle_builder.py edit examples/battle.json examples/battle-edi
   - Maa 扩展：`{"isTD": true, "anyServant": true}`（任意可用从者宝具）；`{"isTD": false, "anyServant": true, "cardType": 2}`（任意从者指定颜色面卡）；`{"isAuto": true}`（该位置交给默认选卡补齐，不能混入其它卡片字段）。`anyServant` 卡不能再带 `svt`/`actor`/`card`/`critical`，且 `isTD` 必须显式给布尔值。
   - `critical` 仅模拟记录，实战不保证暴击。
 - `{"type": "retire", "svt": 0–2, "actor": {...}}`：声明当前前排自然退场；要求存在已指定从者、未退场的候补递补，且退场者与递补者不同名。退场者移出前排且不能再用。
-- 换人：必须使用换人服（`mysticCodeId` 为 20、210 或 440）的御主技能 3，即 `{"type":"skill","svt":null,"skill":2}`，并在 `delegate.replaceMemberIndexes` 按出现顺序给出 `[前排0–2, 候补0–2]`（历史兼容候补 3–5 绝对索引）。缺换人配置或有多余换人配置都会报错。BBC 方案通常正是这种写法。
+- 换人：必须使用换人服（`mysticCodeId` 属于 `scripts/battle_builder.py` 顶部的 `ORDER_CHANGE_IDS = {20, 210, 440}`）的御主技能 3，即 `{"type":"skill","svt":null,"skill":2}`，并在 `delegate.replaceMemberIndexes` 按出现顺序给出 `[前排0–2, 候补0–2]`（历史兼容候补 3–5 绝对索引）。缺换人配置或有多余换人配置都会报错。BBC 方案通常正是这种写法。
+- **换人礼装集合维护**：`ORDER_CHANGE_IDS` 是校验器识别换人服并消耗 `replaceMemberIndexes` 的唯一集合，当前为 `{20, 210, 440}`。游戏新增、移除或调整换人服 ID 时，修改 `scripts/battle_builder.py` 顶部该常量，并同步更新本节与下文攻略转录中的说明即可，无需改动动作格式；未列入集合的礼装释放技能 3 不会消耗换人配置，残留 `replaceMemberIndexes` 会报 `unused_swap`。
 - 额外回合：主回合 `attack` 动作可带 `"maaExtraTurns": [{"actions": [...], "delegate": {...}?}]`。每个额外回合必须有非空 `actions`，且最后一个动作必须是唯一的 `attack`；不能再嵌套。额外回合在本轮未推进时依次执行，共享前面的阵容变化，但主回合不假设它们一定发生。
 
 `delegate` 其它字段：`tdTypeChanges` 队列值 1–3（或色名）、`skillActSelectSelections` 队列值 0–2 会检查范围；其余模拟类字段非空会报“不支持”。`_source: "bbc"` 的方案可直接校验并保留 BBC 字段；纯空回合等 BBC 无法等价表达的语义不要硬塞进 BBC，改用原生方案。
@@ -131,7 +134,7 @@ py -3 -B scripts/battle_builder.py edit examples/battle.json examples/battle-edi
 1. **先固定编队**：按攻略写 1–6 号位（`front` 对应 1–3，`backup` 对应 4–6）。确定的从者写 `svtId`/助战/礼装/练度；攻略只要求“任意从者/补位”的槽位保持 `{}` 或 `null`，配合 `--fixed-only` 校验，不要编造 ID。
 2. **拆分回合**：攻略的每一回合通常是一串技能后接出卡。按实际点击顺序写 `actions`；技能在前、出卡在后，用 `attack` 收尾。需要明确空过（只出普通卡）的回合写 `{"type":"attack","attacks":[]}`；完全不给回合逻辑则省略或清空 `actions`。
 3. **技能编号**：攻略“1/2/3 技能”对应 `skill: 0/1/2`；当前前排 1/2/3 号位对应 `svt: 0/1/2`。单体我方目标写 `options.playerTarget`（0–2）；敌方目标写 `options.enemyTarget`（0–8，注意每排从右向左编号，和屏幕阅读顺序可能相反，转录后务必在游戏首局确认）。御主技能用 `"svt": null`。
-4. **换人**：若攻略使用换人服 3 技能，写御主技能 `skill: 2` 并把换出前排/换入候补按出现顺序写入 `delegate.replaceMemberIndexes`。请核对 `mysticCodeId` 是否换人服（20/210/440）。换人后的 `svt` 编号指向换人后的当前前排；跨换人的后续动作如需防止站错人，加 `actor` 绑定初始槽位与 `svtId`。
+4. **换人**：若攻略使用换人服 3 技能，写御主技能 `skill: 2` 并把换出前排/换入候补按出现顺序写入 `delegate.replaceMemberIndexes`。请核对 `mysticCodeId` 是否属于换人服集合 `ORDER_CHANGE_IDS`（当前 20/210/440，维护方式见上文换人礼装集合维护一节）。换人后的 `svt` 编号指向换人后的当前前排；跨换人的后续动作如需防止站错人，加 `actor` 绑定初始槽位与 `svtId`。
 5. **宝具与普通卡**：宝具写 `isTD: true, card: -1`，普通卡写 `isTD: false` + 牌组索引 `card`（0–4）+ 实际颜色 `cardType`（1/2/3）。攻略只说“红卡/蓝卡/绿卡”但没有具体从者时，用 `anyServant: true` + `cardType`；只说“留给默认补卡”用 `isAuto: true`。同一回合最多 3 张，混排顺序就是 `attacks` 顺序。
 6. **额外回合/补刀**：主回合 `attack` 上加 `maaExtraTurns`，每个额外回合单独一组 `actions`，以唯一 `attack` 结尾；不要把嵌套写进去。只有需要“本轮未换面时再打一套”时才用。
 7. **退场**：只有攻略明确说明“某从者会自然退场，之后由候补递补”才写 `retire`，并给出 `actor`。宝具导致的退场标记放在下一回合开头。

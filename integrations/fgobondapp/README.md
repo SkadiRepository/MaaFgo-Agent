@@ -54,6 +54,7 @@ python integrations/fgobondapp/adapter.py --repo <FGOBondApp 根目录> --owned 
 - 只列**自有且已满破**的牵绊礼装，写入 `equipId`；每张最多一次。
 - 上游快照的礼装效果已是满破口径（`[最大解放]`），因此输出直接使用库内数值。
 - 非牵绊礼装、活动限定礼装、不支持的加成类型、坏触发条件、以及特性条件不匹配任何已列从者当前形态的礼装都会被明确拒绝。
+- 下游 `scripts/bond_optimizer.py`（及 `schemas/box.schema.json`）最多接受 **16 张**候选礼装；`ces` 超过 16 项时适配器会整单报错（退出码 2，不产生输出文件），**不会自动截断，也不会扩大下游组合规模**。请从输入持有清单自行筛选：先移除当前队伍用不上、已被占用或对本队不生效的礼装，只保留最多 16 张后重试。
 
 ## 输出
 
@@ -88,7 +89,7 @@ python integrations/fgobondapp/adapter.py --repo <FGOBondApp 根目录> --owned 
 - `name` / `cost`：直接取冻结快照的 `pillar_servants` / `pillar_crafts` 值（例如玛修在快照中 Cost 为 0，按原值输出）。
 - `traits`：`pillar_stage_traits`（或 `pillar_costume_traits`）中该形态的特性，剔除 `unknown`、去重排序，并按上游 `loadTraitTables` 口径补上自身特性 `svt:<从者id>`；不含灵衣混拼，`form` 原样回传。
 - `room`：原样回传已核实的整数余量。
-- `pct`：百分数（`bonus_value × 100`），整数时输出整数，`2.5%` 这类输出小数 `2.5`；只表示**自家位**效果。
+- `pct`：百分数（`bonus_value × 100`），整数时输出整数，`2.5%` 这类输出小数 `2.5`；只表示**自家位**效果。必须在 0 到 10000 之间且最多两位小数，否则报错（与下游 `pct` 规则一致）。
 - `when`：特性礼装的触发条件，**外层 OR、内层 AND**（与上游 `trigger_traits` 一致）；通用礼装为 `[]`。
 
 ## 已核验的上游规则
@@ -99,6 +100,7 @@ python integrations/fgobondapp/adapter.py --repo <FGOBondApp 根目录> --owned 
 4. `universal` 型：触发组必须为空；`support_bonus`（如午茶 5%/15%）是助战位专属，不影响自家位 `pct`，适配器只输出自有礼装的自有效果。
 5. 入库校验：每个 id 在各自列表最多出现一次；重复、未知 id、未知字段、类型错误一律报错。
 6. `room` 依赖调用方核实的持有数据：上游快照不含牵绊等级阈值表，适配器**不**从等级/当前点数推算，缺省或未知即拒绝。
+7. 下游约束：候选礼装最多 16 张，`pct` 必须为 0 到 10000 且最多两位小数；不满足时适配器直接拒绝，避免输出下游无法使用的 JSON。
 
 ## 局限
 

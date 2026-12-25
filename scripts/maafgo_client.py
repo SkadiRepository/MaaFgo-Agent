@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import re
 import sys
@@ -46,12 +47,14 @@ IDLE_STATUS = {
     "error", "succeeded", "not_running", "terminated", "canceled",
     "cancelled", "timeout",
 }
-TASK_ID_KEYS = {"task_id", "taskid", "current_task_id"}
+TASK_ID_KEYS = {"task_id", "taskid", "current_task_id", "currenttaskid"}
 BOOL_BUSY_KEYS = {"running", "is_running", "busy", "in_progress", "active"}
 STATUS_KEYS = {"state", "status", "phase", "overall_status"}
 INSTANCE_ID_KEYS = ("id", "name", "instance_id", "instance", "uuid")
 
-_REMOTE_URL_RE = re.compile(r"^(?:https?|wss?|ftp|file)://", re.IGNORECASE)
+_REMOTE_URL_RE = re.compile(r"^(?:https?|wss?|ftp|file):", re.IGNORECASE)
+_URL_SCHEMES = {"http", "https", "ws", "wss", "ftp"}
+_IPV6_LOOPBACK = ipaddress.IPv6Address("::1")
 _INSTANCE_BAD_RE = re.compile(r"[/\\?#%\s\x00-\x1f\x7f]")
 
 
@@ -270,34 +273,12 @@ def _lookup_instance_in_container(container: Any, instance: str) -> Any:
     return None
 
 
-def _instance_mention_count(node: Any) -> int:
-    """统计 payload 中出现的实例名数量，用于判断是否是多实例结构。"""
-    names: set[str] = set()
-    if isinstance(node, dict):
-        container = None
-        for key in ("instances",):
-            if key in node:
-                container = node[key]
-        if isinstance(container, dict):
-            for k, v in container.items():
-                if isinstance(v, (dict, list)):
-                    names.add(str(k))
-        elif isinstance(container, list):
-            for item in container:
-                if isinstance(item, dict):
-                    for k in ("id", "name", "instance_id", "instance", "uuid"):
-                        if isinstance(item.get(k), str):
-                            names.add(item[k])
-                            break
-    return len(names)
-
-
 def find_instance_state(payload: Any, instance: str) -> tuple[Any, bool]:
     """返回 (实例节点, 是否显式找到)。若 payload 不含多实例结构，则整体视为该实例状态。"""
     found = _lookup_instance_in_container(payload, instance)
     if found is not None:
         return found, True
-    if _instance_mention_count(payload) > 0:
+    if isinstance(payload, dict) and ("instances" in payload or any(k in payload for k in INSTANCE_ID_KEYS)):
         return None, False
     return payload, True
 
@@ -348,10 +329,9 @@ def summarize_node(node: Any) -> dict[str, Any]:
                     text = str(item).strip()
                     if text:
                         task_ids.add(text)
-                elif key in {"current_task", "currentTask"} and isinstance(item, dict):
-                    for id_key in ("task_id", "taskId", "id"):
-                        val = item.get(id_key)
-                        if isinstance(val, (str, int)) and not isinstance(val, bool) and str(val).strip():
+                elif key in {"current_task", "currenttask"} and isinstance(item, dict):
+                    for id_key, val in item.items():
+                        if str(id_key).lower() in {"task_id", "taskid", "id"} and isinstance(val, (str, int)) and not isinstance(val, bool) and str(val).strip():
                             task_ids.add(str(val).strip())
                 visit(item)
         elif isinstance(value, list):
@@ -458,16 +438,60 @@ def normalize_logs(resp: HttpResponse) -> list[str]:
 
 # ----------------------------- 请求体校验 -----------------------------
 
+def _check_remote_url(text: str, trail: str) -> None:
+    """按标准 URL 语法校验字符串地址；仅允许回环 HTTP(S)/WS(S)/FTP 地址。"""
+    if "\\" in text or any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7f for ch in text):
+        raise UsageError(f"请求体包含畸形或不受信任的地址（{trail}），拒绝提交")
+    try:
+        parts = urllib.parse.urlsplit(text)
+    except ValueError:
+        raise UsageError(f"请求体包含畸形地址（{trail}），拒绝提交")
+    scheme = parts.scheme.lower()
+    if scheme == "file" or scheme not in _URL_SCHEMES:
+        raise UsageError(f"请求体包含不受信任的地址（{trail}），拒绝提交")
+    authority = parts.netloc
+    if not authority:
+        raise UsageError(f"请求体包含畸形地址（{trail}），拒绝提交")
+    if "@" in authority:
+        raise UsageError(f"请求体包含带 userinfo 的地址（{trail}），拒绝提交")
+    if authority.startswith("["):
+        end = authority.find("]")
+        if end == -1:
+            raise UsageError(f"请求体包含畸形地址（{trail}），拒绝提交")
+        host_text = authority[1:end]
+        rest = authority[end + 1:]
+        if rest and not rest.startswith(":"):
+            raise UsageError(f"请求体包含畸形地址（{trail}），拒绝提交")
+        try:
+            addr = ipaddress.IPv6Address(host_text)
+        except ValueError:
+            raise UsageError(f"请求体包含异常主机（{trail}），拒绝提交")
+        if addr != _IPV6_LOOPBACK:
+            raise UsageError(f"请求体包含不受信任的外部地址（{trail}），拒绝提交")
+        port_text = rest[1:] if rest.startswith(":") else None
+    else:
+        if authority.count(":") > 1:
+            raise UsageError(f"请求体包含畸形地址（{trail}），拒绝提交")
+        host_text, sep, port_text = authority.partition(":")
+        if not sep:
+            port_text = None
+        if host_text.lower() not in ("127.0.0.1", "localhost"):
+            raise UsageError(f"请求体包含不受信任的外部地址（{trail}），拒绝提交")
+    if port_text is not None:
+        if not re.fullmatch(r"[0-9]{1,5}", port_text):
+            raise UsageError(f"请求体包含异常端口（{trail}），拒绝提交")
+        port_num = int(port_text)
+        if not 1 <= port_num <= 65535:
+            raise UsageError(f"请求体包含异常端口（{trail}），拒绝提交")
+
+
 def _scan_untrusted(value: Any, trail: str = "$") -> None:
     if isinstance(value, str):
         text = value.strip()
         if _REMOTE_URL_RE.match(text):
-            rest = text.split("://", 1)[1]
-            host_part = rest.split("/", 1)[0].split("@")[-1]
-            hostname = host_part.split(":", 1)[0].strip("[]").lower()
-            scheme = text.split("://", 1)[0].lower()
-            if scheme == "file" or hostname not in LOOPBACK_HOSTS:
-                raise UsageError(f"请求体包含不受信任的外部地址（{trail}），拒绝提交")
+            if any(ord(ch) < 0x20 or ord(ch) == 0x7f for ch in value):
+                raise UsageError(f"请求体包含畸形地址（{trail}），拒绝提交")
+            _check_remote_url(text, trail)
         if text.startswith("\\\\"):
             raise UsageError(f"请求体包含 UNC 路径（{trail}），拒绝提交")
     elif isinstance(value, dict):
@@ -644,11 +668,11 @@ def cmd_start(args: argparse.Namespace) -> int:
     summary = summarize_instance_state(state_payload, inst)
     if args.execute and not args.consent:
         raise BlockedError("实际提交必须显式传入 --consent 表示已审核本机请求体", {"summary": summary.to_dict()})
-    if args.execute and _lookup_instance_in_container(state_payload, inst) is None:
-        raise BlockedError("缺少可核实的实例标识，请使用界面")
     blocked = state_blocks_start(summary)
     if blocked:
         raise BlockedError(f"状态检查未通过：{blocked}", {"summary": summary.to_dict()})
+    if _lookup_instance_in_container(state_payload, inst) is None:
+        raise BlockedError("缺少可核实的实例标识，请使用界面", {"summary": summary.to_dict()})
     url = start_url(base, inst)
     plan = {
         "ok": True,
@@ -690,11 +714,11 @@ def cmd_stop(args: argparse.Namespace) -> int:
     summary = summarize_instance_state(state_payload, inst)
     if args.execute and not args.consent:
         raise BlockedError("实际停止必须显式传入 --consent", {"summary": summary.to_dict(), "stop_path": stop_path})
-    if args.execute and _lookup_instance_in_container(state_payload, inst) is None:
-        raise BlockedError("缺少可核实的实例标识，请使用界面")
     blocked = state_blocks_stop(summary, task_id)
     if blocked:
         raise BlockedError(f"状态检查未通过：{blocked}", {"summary": summary.to_dict(), "stop_path": stop_path})
+    if _lookup_instance_in_container(state_payload, inst) is None:
+        raise BlockedError("缺少可核实的实例标识，请使用界面", {"summary": summary.to_dict(), "stop_path": stop_path})
     plan = {
         "ok": True,
         "action": "stop",

@@ -23,7 +23,7 @@
 4. 先用默认 dry-run 运行，核对输出中的 URL、`request_sha256`、`request_preview` 与状态检查结果；
 5. 确认无误后再加 `--execute --consent` 提交。
 
-脚本会校验：文件存在、非空、UTF-8 有效 JSON、非空对象或数组；并通过内容扫描拒绝 `file://`、UNC 路径（`\\host\share`）以及指向非回环主机的 `http/https/ws/wss/ftp` 地址（回环地址允许）。请求体按原始字节原样发送，不做改写。版本或区服差异只通过更换本机匹配版本生成的请求体文件体现，脚本内不硬编码。
+脚本会校验：文件存在、非空、UTF-8 有效 JSON、非空对象或数组；并对字符串中的地址使用标准 URL 解析（严格限制回环）：拒绝 `file:`、UNC 路径、含反斜杠的 URL、带 userinfo（`user@`）的地址、畸形 URL、空端口/非数字端口/越界端口及非回环主机；仅允许 `http/https/ws/wss/ftp` 指向 `127.0.0.1`、`localhost` 或合法 IPv6 回环 `[::1]`（含其等价展开写法）。请求体按原始字节原样发送，不做改写。版本或区服差异只通过更换本机匹配版本生成的请求体文件体现，脚本内不硬编码。
 
 ## 3. 状态归一化与保守策略
 
@@ -31,12 +31,14 @@
 
 - 布尔字段 `running/is_running/busy/in_progress/active` 为 `true` → 忙；
 - `state/status/phase/overall_status` 取值属于忙集合（`running/busy/executing/in_progress/processing/started/starting/active/pending/queued/stopping`）→ 忙；属于空闲/终止集合（`idle/ready/stopped/finished/completed/done/failed/error/succeeded/not_running/terminated/canceled/cancelled/timeout`）→ 非忙；其它取值 → `unknown_status=true`；
-- `task_id/taskId/current_task_id`（以及 `current_task/task` 内的 id）收集为 `task_ids`；另读取运行中 task_run_state.mappings 的键；忙时视为 `active_task_ids`；
+- `task_id/taskId/current_task_id/currentTaskId`（以及 `current_task/currentTask` 对象内的 `task_id/taskId/id`）收集为 `task_ids`；不会把普通 `task.id` 当作运行中任务 ID；另读取运行中 `task_run_state.mappings` 的键；忙时视为 `active_task_ids`；
 - 若 payload 含 `instances` 结构，则只在其中定位目标实例；找不到该实例 → `found=false`；若 payload 无多实例结构，则整体视为该实例状态。
 
 **start 状态检查（失败即退出码 3，不发送 POST）**：必须找到实例、`known=true`、无 `unknown_status`、`busy=false`、且 `task_ids` 为空。任何字段缺失或无法识别都按失败关闭处理。
 
 **stop 状态检查**：必须找到实例、`known=true`、`busy=true`，仅接受唯一任务 ID 且与 --task-id 相同。执行启停还要求在响应里显式匹配实例，不能依赖单实例猜测。
+
+**显式实例不匹配**：当 `/maa/state` 的 `instances` 表或单实例响应的 `id/name/instance_id/instance/uuid` 显式给出实例标识，但与 `--instance` 不一致时，`summary.found=false`，`start`/`stop` 的 dry-run 与 `--execute` 都会在状态检查阶段以退出码 3 阻断（提示未找到该实例）；执行提交另要求在响应中能显式匹配目标实例，缺少可核实标识时预演和实际启停均阻断。只读查询仍可查看未标识的单实例状态。
 
 ## 4. maafgo_client.py CLI
 
@@ -86,9 +88,12 @@ py -3 -B scripts/event_watcher.py --host 127.0.0.1 --port <PORT> --instance <INS
   - `task_changed`：实例在忙但当前任务 ID 不含被监听 ID（`details.active_task_ids` 给出实际 ID），或基线即被其它任务占用；
   - `log`：`/logs` 出现新增/变化行（`details.lines` 为末尾新增行，`details.task_id_line_count` 为其中包含被监听任务 ID 的行数）；
   - `state_changed`：非终止的状态字符串或忙标志变化（`previous_status/previous_busy/status/busy`）；
+  - `stale`：启用日志检测后，超过静默阈值仍没有日志进展；只提示复核，不判定任务失败。
   - `timeout`：达到 `--timeout` 秒总时限；携带最后状态与已观测日志行数；
   - `error`：基线/轮询传输失败（`phase=baseline|poll`）或状态持续不可识别。
 - `--event-on`：控制非终止事件，`any`=日志或状态变化均可，`state`=仅 `state_changed`，`log`=仅 `log`，`terminal`=忽略中间状态与新日志（仍可启用 stale）；`task_finished/task_changed/timeout/error` 始终会发出。
+- `disconnected` 只发往已启用的 Server 酱 direct 通道，不单独写入 stdout，也不会终止监听。须在轮询中确认同一任务活跃且连续两次看到设备未连接。
+- 监听时间参数使用有限秒数，单项不超过 30 天。`--stale` 可为 0（关闭），其他时间参数须大于 0。
 - 轮询传输错误累计到 `--max-errors`（默认 3，连续计数，成功后清零）后发 `error` 并退出码 4。
 - 事件字段：`event, instance, task_id, status, timestamp(UTC ISO8601), elapsed_seconds, details`；错误时 stdout 为客户端错误 JSON。
 - 退出码：`0` 已发出事件（含 `timeout` 与基线 `task_finished/task_changed`）；`2` 参数错误；`3` 状态不可用/持续不可识别；`4` 传输或 HTTP 错误；`130` 中断。

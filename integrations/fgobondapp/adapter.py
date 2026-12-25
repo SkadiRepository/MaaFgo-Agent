@@ -37,6 +37,8 @@ REQUIRED_TABLES = (
 STAGES = ("initial", "first", "second", "third", "fourth")
 COSTUME_FORM_RE = re.compile(r"^costume_([0-9]+)$")
 MAX_SAFE_ID = 2**53 - 1
+# 下游 bond_optimizer.py 与 box.schema.json 最多接受 16 张不同候选礼装
+MAX_CANDIDATE_CES = 16
 
 
 class AdapterError(ValueError):
@@ -187,6 +189,12 @@ def _to_pct(value: Any, cid: int) -> int | float:
     if not math.isfinite(float(value)) or float(value) <= 0:
         raise AdapterError(f"礼装 {cid}: bonus_value 不是正的有限数值")
     dec = (Decimal(str(value)) * 100).normalize()
+    hundredths = dec * 100
+    if dec > 10000 or abs(hundredths - hundredths.to_integral_value()) >= Decimal("0.0000001"):
+        raise AdapterError(
+            f"礼装 {cid}: bonus_value 换算出的百分数 {dec} 不符合下游规则"
+            "（必须在 0 到 10000 之间且最多两位小数）"
+        )
     if dec == dec.to_integral_value():
         return int(dec)
     return float(dec)
@@ -229,6 +237,13 @@ def _convert_owned(snapshot: Snapshot, owned: Any) -> dict[str, Any]:
     raw_ces = owned["ces"]
     if not isinstance(raw_servants, list) or not isinstance(raw_ces, list):
         raise AdapterError("servants 和 ces 必须是数组")
+    if len(raw_ces) > MAX_CANDIDATE_CES:
+        raise AdapterError(
+            f"ces 提供了 {len(raw_ces)} 张，超过下游最多 {MAX_CANDIDATE_CES} 张候选礼装的限制"
+            "（见 scripts/bond_optimizer.py 与 schemas/box.schema.json）。"
+            "请从输入持有清单的 ces 数组中自行筛选，先移除当前队伍用不上、已被占用或对本队不生效的礼装，"
+            f"只保留最多 {MAX_CANDIDATE_CES} 张后重试；适配器不会自动截断，也不会扩大下游组合规模。"
+        )
 
     seen_servants: set[int] = set()
     servants: list[dict[str, Any]] = []

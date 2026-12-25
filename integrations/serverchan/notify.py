@@ -101,6 +101,20 @@ def render(kind, cfg, event):
     return title, "\n\n".join(lines)
 
 
+def _settle(conn, token, owner, stamp):
+    """短事务记录结果：成功写 sent 并清占位，失败只清自己的占位。"""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute("DELETE FROM claims WHERE token=? AND owner=?", (token, owner))
+        if stamp is not None:
+            conn.execute("INSERT OR REPLACE INTO sent (token, stamp) VALUES (?,?)", (token, stamp))
+        conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+
+
 def deliver(event, config, *, send=False, test=False, watcher=False):
     cfg = config_at(config)
     kind = "test" if test else classify(event)
@@ -126,18 +140,38 @@ def deliver(event, config, *, send=False, test=False, watcher=False):
     db = Path(config).expanduser().resolve().with_suffix(".notify.sqlite3")
     if db.is_symlink():
         return {"result": "state_error"}
-    # 仅并发竞争时短暂等待；提交成功才记账，数据库不存凭据、消息或设备名。
-    with closing(sqlite3.connect(db, timeout=1)) as conn, conn:
-        conn.execute("CREATE TABLE IF NOT EXISTS sent (token TEXT PRIMARY KEY, stamp REAL)")
+    # 短事务先提交带过期和所有者的占位；网络发送不持 SQLite 写锁，数据库不存凭据、消息或设备名。
+    owner = os.urandom(16).hex()
+    lease = cfg["timeout_seconds"] * (cfg["retries"] + 1) + 5
+    with closing(sqlite3.connect(db, timeout=1, isolation_level=None)) as conn:
         conn.execute("BEGIN IMMEDIATE")
-        now = time.time()
-        conn.execute("DELETE FROM sent WHERE stamp < ?", (now-86400,))
-        row = conn.execute("SELECT stamp FROM sent WHERE token=?", (token,)).fetchone()
-        if row and 0 <= now-row[0] < cfg["cooldown_seconds"]:
-            return {"result": "cooldown"}
-        result = transport.send(key, title, body, **options)
-        if result == "sent":
-            conn.execute("INSERT OR REPLACE INTO sent VALUES (?,?)", (token, time.time()))
+        try:
+            conn.execute("CREATE TABLE IF NOT EXISTS sent (token TEXT PRIMARY KEY, stamp REAL)")
+            conn.execute("CREATE TABLE IF NOT EXISTS claims (token TEXT PRIMARY KEY, owner TEXT NOT NULL, expires REAL NOT NULL)")
+            now = time.time()
+            conn.execute("DELETE FROM sent WHERE stamp < ?", (now - 86400,))
+            conn.execute("DELETE FROM claims WHERE expires <= ?", (now,))
+            row = conn.execute("SELECT stamp FROM sent WHERE token=?", (token,)).fetchone()
+            claim = conn.execute("SELECT expires FROM claims WHERE token=?", (token,)).fetchone()
+            if (row and 0 <= now - row[0] < cfg["cooldown_seconds"]) or (claim and claim[0] > now):
+                conn.execute("ROLLBACK")
+                return {"result": "cooldown"}
+            conn.execute("INSERT OR REPLACE INTO claims (token, owner, expires) VALUES (?,?,?)",
+                         (token, owner, now + lease))
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        try:
+            result = transport.send(key, title, body, **options)
+        except BaseException:
+            try:
+                _settle(conn, token, owner, None)
+            except Exception:
+                pass
+            raise
+        _settle(conn, token, owner, time.time() if result == "sent" else None)
         return {"result": result}
 
 

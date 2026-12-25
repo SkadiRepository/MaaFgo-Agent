@@ -58,7 +58,7 @@ python -B -X utf8 integrations/serverchan/notify.py --config ../private/serverch
 
 - 监听器的 task_finished 依据状态拆分为成功、失败或结果待确认，不把普通 idle 当成成功。仅支持上述结构化事件，不从日志猜关卡、次数或人名。direct 也可接收复核者提供的结构化事件。复核者应使用可信的本地状态，不照抄非可信文本。
 - 只发固定模板、配置中的作业别名、通知时间，以及事件中已有的纯数字任务号和合法进度。不会附加实例名、截图、Box、日志、用户输入的错误详情或密钥。不同作业推荐使用不同别名。
-- 同一配置、别名、实例、任务、事件默认冷却 600 秒（cooldown_seconds：1–86400）。记录保存在配置旁的同名 .notify.sqlite3，仅保存去重摘要和时间戳。需要私人目录可写。发送失败不记成功。不同类型事件不互相遮挡。
+- 同一配置、别名、实例、任务、事件默认冷却 600 秒（cooldown_seconds：1–86400）。发送前用短事务写入带过期时间和随机所有者的占位并提交，网络请求不持有 SQLite 写锁。占位阻止并发重复发送；成功后记为已发送，失败则释放占位，异常退出后占位在 timeout_seconds × (retries + 1) + 5 秒后过期可重试。旧版仅含 sent 表的数据库可直接沿用。记录保存在配置旁的同名 .notify.sqlite3，仅保存去重摘要、时间戳、占位过期时间和随机所有者，不保存密钥、消息、实例名或任务号。需要私人目录可写。发送失败不记成功。不同类型事件不互相遮挡。
 - timeout_seconds 是单次网络操作超时（1–10 秒），retries 是传输失败或 5xx 时重试次数（0–2）。若服务器已接收但回复丢失，重试可能重复送达，可设为 0。失败不重启或停止 MaaFgo。
-- preview 预览；disabled 未启用；ignored 被策略过滤；cooldown 已去重；missing_key / invalid_key 检查环境变量与大小写；invalid_input / invalid_config_or_module 检查配置、路径、模块；state_error 检查目录写权限或并发；rejected 检查收件渠道、服务限制与密钥；unavailable 检查网络。独立脚本失败退出码 2。
+- preview 预览；disabled 未启用；ignored 被策略过滤；cooldown 已去重或占位发送中；missing_key / invalid_key 检查环境变量与大小写；invalid_input / invalid_config_or_module 检查配置、路径、模块；state_error 检查目录写权限或并发；rejected 检查收件渠道、服务限制与密钥；unavailable 检查网络。独立脚本失败退出码 2。
 - 关闭：将配置副本 enabled 改回 false 或下次启动时移除 --serverchan-config。已运行的监听器在准备发送时会重读配置；修改模式或从关闭切到开启时，重新绑定正确的任务 ID。不要重启游戏任务。

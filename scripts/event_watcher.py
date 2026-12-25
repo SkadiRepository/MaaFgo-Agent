@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import re
 import sys
 import time
@@ -31,6 +32,7 @@ _sleep = time.sleep
 _monotonic = time.monotonic
 
 _TASK_BAD_RE = re.compile(r"[\x00-\x1f\x7f]")
+_MAX_TIME_SECONDS = 30 * 24 * 60 * 60
 
 
 def utc_now() -> str:
@@ -42,6 +44,13 @@ def validate_task_id(task_id: str) -> str:
     if not value or len(value) > 256 or _TASK_BAD_RE.search(value):
         raise client.UsageError("--task-id 无效：需为 1-256 个非控制字符")
     return value
+
+
+def _validate_time(name: str, value: float, *, allow_zero: bool = False) -> None:
+    if not math.isfinite(value) or value > _MAX_TIME_SECONDS:
+        raise client.UsageError(f"{name} 必须是有限的合理秒数（不超过 {_MAX_TIME_SECONDS}）")
+    if value < 0 or (value == 0 and not allow_zero):
+        raise client.UsageError(f"{name} 不能为负" if allow_zero else f"{name} 必须大于 0")
 
 
 def classify_state(summary: client.StateSummary, task_id: str) -> str:
@@ -150,12 +159,10 @@ def _run(args: argparse.Namespace) -> int:
     base_url = client.build_base_url(args.host, args.port)
     instance = client.validate_instance(args.instance)
     task_id = validate_task_id(args.task_id)
-    if args.interval <= 0:
-        raise client.UsageError("--interval 必须大于 0")
-    if args.timeout <= 0:
-        raise client.UsageError("--timeout 必须大于 0")
-    if args.request_timeout <= 0:
-        raise client.UsageError("--request-timeout 必须大于 0")
+    _validate_time("--interval", args.interval)
+    _validate_time("--timeout", args.timeout)
+    _validate_time("--request-timeout", args.request_timeout)
+    _validate_time("--stale", args.stale, allow_zero=True)
     if args.max_log_lines < 0:
         raise client.UsageError("--max-log-lines 不能为负")
     if args.max_errors < 1:

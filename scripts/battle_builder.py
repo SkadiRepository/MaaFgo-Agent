@@ -123,6 +123,8 @@ class Report:
     def __init__(self) -> None:
         self.issues: list[dict] = []
         self.omitted = 0
+        self.error_count = 0
+        self.warning_count = 0
         self.summary: dict[str, int] = {
             "turns": 0, "extraTurns": 0, "actions": 0, "skills": 0,
             "masterSkills": 0, "orderChanges": 0, "retirements": 0,
@@ -130,8 +132,14 @@ class Report:
         }
 
     def add(self, severity: str, path: str, code: str, message: str) -> None:
+        if severity == "error":
+            self.error_count += 1
+        elif severity == "warning":
+            self.warning_count += 1
         if len(self.issues) < MAX_ISSUES:
             self.issues.append({"severity": severity, "path": path, "code": code, "message": message})
+        else:
+            self.omitted += 1
 
     def error(self, path: str, code: str, message: str) -> None:
         self.add("error", path, code, message)
@@ -141,8 +149,12 @@ class Report:
 
     def result(self) -> dict:
         return {
-            "valid": not any(i["severity"] == "error" for i in self.issues),
+            "valid": self.error_count == 0,
             "issues": self.issues,
+            "issue_count": self.error_count + self.warning_count,
+            "error_count": self.error_count,
+            "warning_count": self.warning_count,
+            "omitted": self.omitted,
             "summary": self.summary,
         }
 
@@ -951,7 +963,13 @@ def apply_patch(doc: Any, patch: Any) -> dict:
 def summarize_battle(doc: Any) -> dict:
     """Return a compact, data-free overview plus validation summary."""
     report = validate_battle(doc)
-    result: dict[str, Any] = {"valid": report["valid"], "summary": report["summary"]}
+    result: dict[str, Any] = {
+        "valid": report["valid"],
+        "summary": report["summary"],
+        "error_count": report["error_count"],
+        "warning_count": report["warning_count"],
+        "omitted": report["omitted"],
+    }
     if not isinstance(doc, dict):
         return result
     team = doc.get("team") if isinstance(doc.get("team"), dict) else {}
@@ -977,9 +995,18 @@ def summarize_battle(doc: Any) -> dict:
     return result
 
 
+def _output_path_taken(path: Path) -> bool:
+    # 即使链接目标不存在也不覆盖；真正创建时仍使用排他模式。
+    return path.exists() or path.is_symlink() or any(
+        parent.is_symlink() and not parent.exists() for parent in path.parents
+    )
+
+
 def write_new_file(path: str | Path, text: str) -> Path:
     """Create a brand-new UTF-8 file; never overwrite or append."""
     target = Path(path)
+    if _output_path_taken(target):
+        raise FileExistsError(f"输出文件已存在或路径含符号链接，拒绝覆盖：{target}")
     target.parent.mkdir(parents=True, exist_ok=True)
     with open(target, "x", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
@@ -992,6 +1019,11 @@ def format_report(report: dict) -> str:
     for item in report["issues"]:
         label = "错误" if item["severity"] == "error" else "提醒"
         lines.append(f"[{label}] {item['path']}: {item['message']} ({item['code']})")
+    if report.get("omitted"):
+        lines.append(
+            f"（问题列表已截断：另有 {report['omitted']} 条未列出；"
+            f"共 {report.get('error_count', 0)} 条错误、{report.get('warning_count', 0)} 条提醒）"
+        )
     summary = report["summary"]
     verdict = "通过" if report["valid"] else "未通过"
     lines.append(
@@ -1017,8 +1049,8 @@ def _error_exit(message: str, code: int = 2) -> int:
 
 
 def _ensure_output_new(output: str) -> str | None:
-    if Path(output).exists():
-        return f"输出文件已存在，拒绝覆盖：{output}"
+    if _output_path_taken(Path(output)):
+        return f"输出文件已存在或路径含符号链接（含悬空符号链接），拒绝覆盖：{output}"
     return None
 
 
@@ -1048,7 +1080,10 @@ def cmd_build(args: argparse.Namespace) -> int:
             target = write_new_file(args.output, json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
         except OSError as exc:
             return _error_exit(f"写入失败：{exc}")
-        print(f"已写入新文件：{target}")
+        if args.json:
+            report = dict(report, written=str(target))
+        else:
+            print(f"已写入新文件：{target}")
     _emit_report(report, args.json)
     return 0 if report["valid"] else 1
 
@@ -1069,7 +1104,10 @@ def cmd_edit(args: argparse.Namespace) -> int:
             target = write_new_file(args.output, json.dumps(edited, ensure_ascii=False, indent=2) + "\n")
         except OSError as exc:
             return _error_exit(f"写入失败：{exc}")
-        print(f"已写入新文件：{target}")
+        if args.json:
+            report = dict(report, written=str(target))
+        else:
+            print(f"已写入新文件：{target}")
     _emit_report(report, args.json)
     return 0 if report["valid"] else 1
 

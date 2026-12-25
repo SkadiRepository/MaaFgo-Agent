@@ -21,6 +21,8 @@ def decide(t, live):
     for obj, key in ((t,'goal'), (live,'success'), (t,'retry_limit'), (live,'retries')):
         if not natural(obj.get(key)):
             raise ValueError('invalid '+key)
+    if t['goal'] < 1:
+        raise ValueError('invalid goal')
     remaining = max(0, t['goal'] - live['success'])
     report = dict(remaining=remaining, action='hold')
     for k in ('bond','seconds','remaining_stock','stock_per_hour'):
