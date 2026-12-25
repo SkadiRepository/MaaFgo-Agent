@@ -11,7 +11,7 @@
 | 确认电脑能否连接目标设备 | [环境与设备](references/device-setup.md) · [本机控制](references/maafgo-control.md) | 实际控制需兼容的 MaaFgo 和已授权的 ADB 连接 |
 | 把文字、截图里的打法整理成作业 | [编队原则](references/team-building.md) · [作业格式](references/battle-script.md) | 关卡、关键站位与操作顺序；可先离线校验 |
 | 估算宝具伤害或模拟整套打法 | [伤害计算](references/damage.md) | 单发估算用本地脚本；完整模拟另用 Chaldea / Laplace |
-| 确定礼装、后排和满绊换人顺序 | [账号数据](references/box-management.md) · [羁绊优化](references/bond-optimization.md) | 自选候选名单或脱敏 Box；[FGOBondApp 适配器](integrations/fgobondapp/README.md) 可选 |
+| 确定礼装、后排和满绊换人顺序 | [账号数据](references/box-management.md) · [羁绊优化](references/bond-optimization.md) | 自选候选名单或Box；[FGOBondApp 适配器](integrations/fgobondapp/README.md) 可选 |
 | 查看进度、确认停因、按预算续跑 | [任务管理](references/operations.md) · [异常复核](references/recovery.md) | 本机状态与日志；自动唤醒取决于 Agent 宿主 |
 | 发微信或 App 提醒 | [Server 酱](integrations/serverchan/README.md) | 可选，默认关闭。需自行配置收件渠道和密钥 |
 
