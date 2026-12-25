@@ -1,0 +1,44 @@
+{
+  "note": "对 examples/battle.json 的结构化修改示例；输出到新文件，原文件不动。",
+  "ops": [
+    {
+      "op": "set_name",
+      "value": "示例编队（虚构数据）·修改版"
+    },
+    {
+      "op": "set_slot",
+      "slot": 5,
+      "member": {
+        "svtId": 900104,
+        "supportType": "none",
+        "lv": 60,
+        "tdLv": 1,
+        "skillLvs": [6, 6, 6]
+      }
+    },
+    {
+      "op": "replace_action",
+      "index": 0,
+      "action": {
+        "type": "skill",
+        "svt": 0,
+        "skill": 1
+      }
+    },
+    {
+      "op": "append_actions",
+      "actions": [
+        {
+          "type": "attack",
+          "attacks": [
+            {
+              "isTD": true,
+              "svt": 0,
+              "card": -1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

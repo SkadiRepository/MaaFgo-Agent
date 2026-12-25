@@ -1,0 +1,50 @@
+{
+  "schema": "maafgo-agent/fgobondapp-owned/v1",
+  "note": "虚构持有清单示例：人物、形态、余量与礼装均为演示数据（仅使用公开静态 ID），不代表任何真实账号。",
+  "servants": [
+    {
+      "id": 100100,
+      "form": "fourth",
+      "room": 250000,
+      "grand": true
+    },
+    {
+      "id": 200100,
+      "form": "third",
+      "room": 120000,
+      "grand": false
+    },
+    {
+      "id": 500800,
+      "form": "fourth",
+      "room": 800000,
+      "grand": false
+    },
+    {
+      "id": 2801200,
+      "form": "fourth",
+      "room": 0,
+      "grand": true
+    }
+  ],
+  "ces": [
+    {
+      "id": 9407850
+    },
+    {
+      "id": 9408060
+    },
+    {
+      "id": 9408990
+    },
+    {
+      "id": 9401970
+    },
+    {
+      "id": 9406010
+    },
+    {
+      "id": 9403520
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+maafgo-agent — independent workflow and local helper scripts.
+MaaFgo, Chaldea, scrcpy and FGOBondApp are separate upstream projects.
+No upstream binaries, game assets, user snapshots or FGOBondApp database are bundled.
+See the corresponding upstream projects for terms, game-data credits and version compatibility:
+https://github.com/xlxyvergil/MaaFgo
+https://docs.chaldea.center/
+https://github.com/Genymobile/scrcpy
+https://github.com/NOBU1999/FGOBondApp (AGPL-3.0; see its LICENSE and NOTICE)
+This package does not change the upstream licenses.

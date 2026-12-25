@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "name": "单个目标（演示）",
+      "hp": 240000,
+      "atk": 16000,
+      "np_pct": 1000,
+      "color": "B",
+      "class_atk": 1.05,
+      "advantage": 2,
+      "attribute": 1,
+      "card_pct": 50,
+      "card_resist_pct": 0,
+      "attack_pct": 30,
+      "defense_pct": 10,
+      "power_pct": 0,
+      "np_up_pct": 20,
+      "special_def_pct": 0,
+      "special_atk_pct": 0,
+      "np_trait_pct": 100,
+      "flat": 0
+    }
+  ]
+}

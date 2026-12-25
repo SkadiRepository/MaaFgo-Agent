@@ -1,0 +1,1 @@
+{"instance":"demo","task_id":"demo-01","stage":"sample-alpha","manual_stop":false,"handled":false,"running":false,"open":true,"success":8,"seconds":960,"bond":20400,"retries":0,"cause":"network_restored","safe_page":true,"budget_verified":true,"used":{"gold_apple":1},"remaining_stock":10000,"stock_per_hour":4000}

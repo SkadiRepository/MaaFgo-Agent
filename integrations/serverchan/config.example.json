@@ -1,0 +1,21 @@
+{
+  "enabled": false,
+  "mode": "direct",
+  "label": "周回",
+  "cooldown_seconds": 600,
+  "timeout_seconds": 4,
+  "retries": 1,
+  "events": [
+    "failed",
+    "stale",
+    "disconnected",
+    "watch_error",
+    "stopped_unknown",
+    "bond_blocked",
+    "inventory_full",
+    "quest_closed",
+    "completed",
+    "recovered",
+    "needs_help"
+  ]
+}

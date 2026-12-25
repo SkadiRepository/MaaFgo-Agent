@@ -1,0 +1,117 @@
+{
+  "team": {
+    "name": "示例编队（虚构数据）",
+    "mysticCode": {
+      "mysticCodeId": 210,
+      "level": 10
+    },
+    "onFieldSvts": [
+      {
+        "svtId": 900101,
+        "supportType": "none",
+        "lv": 90,
+        "tdLv": 2,
+        "skillLvs": [10, 10, 10],
+        "appendLvs": [0, 0, 0, 0, 0],
+        "equip1": {
+          "id": 990001,
+          "limitBreak": true
+        }
+      },
+      {
+        "svtId": 900102,
+        "supportType": "none",
+        "lv": 80,
+        "tdLv": 1,
+        "skillLvs": [8, 8, 8]
+      },
+      {
+        "svtId": 900201,
+        "supportType": "friend",
+        "lv": 90,
+        "tdLv": 3,
+        "skillLvs": [10, 10, 10]
+      }
+    ],
+    "backupSvts": [
+      {
+        "svtId": 900103,
+        "supportType": "none",
+        "lv": 70,
+        "tdLv": 1
+      },
+      null,
+      null
+    ]
+  },
+  "actions": [
+    {
+      "type": "skill",
+      "svt": 0,
+      "skill": 0
+    },
+    {
+      "type": "skill",
+      "svt": 1,
+      "skill": 1,
+      "options": {
+        "playerTarget": 0
+      }
+    },
+    {
+      "type": "skill",
+      "svt": null,
+      "skill": 2
+    },
+    {
+      "type": "attack",
+      "attacks": [
+        {
+          "isTD": true,
+          "svt": 2,
+          "card": -1
+        },
+        {
+          "isTD": false,
+          "svt": 1,
+          "card": 1,
+          "cardType": 2
+        },
+        {
+          "isTD": false,
+          "svt": 0,
+          "card": 0,
+          "cardType": 1
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "svt": 1,
+      "skill": 0
+    },
+    {
+      "type": "attack",
+      "attacks": [
+        {
+          "isTD": true,
+          "svt": 0,
+          "card": -1
+        },
+        {
+          "isTD": false,
+          "anyServant": true,
+          "cardType": 2
+        },
+        {
+          "isAuto": true
+        }
+      ]
+    }
+  ],
+  "delegate": {
+    "replaceMemberIndexes": [
+      [1, 0]
+    ]
+  }
+}

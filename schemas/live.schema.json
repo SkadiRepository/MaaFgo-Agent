@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "live",
+  "type": "object",
+  "properties": {
+    "instance": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manual_stop": {
+      "type": "boolean"
+    },
+    "handled": {
+      "type": "boolean"
+    },
+    "running": {
+      "type": "boolean"
+    },
+    "open": {
+      "type": "boolean"
+    },
+    "success": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bond": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "retries": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cause": {
+      "type": "string",
+      "minLength": 1
+    },
+    "safe_page": {
+      "type": "boolean"
+    },
+    "budget_verified": {
+      "type": "boolean"
+    },
+    "used": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "remaining_stock": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stock_per_hour": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "instance",
+    "task_id",
+    "stage",
+    "manual_stop",
+    "handled",
+    "running",
+    "open",
+    "success",
+    "retries",
+    "cause",
+    "safe_page",
+    "budget_verified",
+    "used"
+  ],
+  "additionalProperties": false
+}

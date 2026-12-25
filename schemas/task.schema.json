@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "task",
+  "type": "object",
+  "properties": {
+    "instance": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "goal": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "recover": {
+      "type": "boolean"
+    },
+    "retry_limit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "required": [
+    "instance",
+    "task_id",
+    "stage",
+    "goal",
+    "recover",
+    "retry_limit",
+    "budget"
+  ],
+  "additionalProperties": false
+}

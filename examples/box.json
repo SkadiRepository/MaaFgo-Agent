@@ -1,0 +1,13 @@
+{
+  "servants":[
+    {"id":"A","name":"核心","cost":16,"room":0,"grand":true,"traits":["blue"]},
+    {"id":"B","name":"候选乙","cost":7,"room":2500,"traits":["blue","order"],"form":"first"},
+    {"id":"C","name":"候选丙","cost":7,"room":10000,"traits":["order"]},
+    {"id":"D","name":"候选丁","cost":4,"room":8000,"traits":["blue"]}
+  ],
+  "ces":[
+    {"id":"l","name":"通用礼装","cost":12,"pct":10},
+    {"id":"b","name":"蓝色加成","cost":12,"pct":20,"when":[["blue"]]},
+    {"id":"o","name":"秩序加成","cost":12,"pct":20,"when":[["order"]]}
+  ]
+}

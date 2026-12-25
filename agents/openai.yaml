@@ -1,0 +1,4 @@
+interface:
+  display_name: "MaaFgo 智能周回"
+  short_description: "连接本机模拟器或安卓真机，编写作业、优化牵绊并诊断周回异常"
+  default_prompt: "请使用 $maafgo-agent 检查本机 MaaFgo 和目标设备，先预览周回计划，不要启动。"

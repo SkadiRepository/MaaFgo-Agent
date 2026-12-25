@@ -1,0 +1,1 @@
+{"instance":"demo","task_id":"demo-01","stage":"sample-alpha","goal":25,"recover":true,"retry_limit":1,"budget":{"gold_apple":2}}

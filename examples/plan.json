@@ -1,0 +1,5 @@
+{
+  "limit":42, "runs":5, "grand_extra":true,
+  "slots":[{"base":1100,"fixed":"A"},{"base":1000},{"base":1000}],
+  "external":[{"pct":5}]
+}
