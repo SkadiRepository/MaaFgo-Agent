@@ -30,6 +30,7 @@
 !/examples/plan.json
 !/examples/rotation.json
 !/examples/task.json
+!/examples/guard.json
 !/integrations/fgobondapp/README.md
 !/integrations/fgobondapp/adapter.py
 !/integrations/serverchan/README.md
@@ -44,6 +45,7 @@
 !/references/maafgo-control.md
 !/references/operations.md
 !/references/recovery.md
+!/references/watch-guard.md
 !/references/team-building.md
 !/schemas/box.schema.json
 !/schemas/live.schema.json
@@ -54,6 +56,8 @@
 !/scripts/box_manager.py
 !/scripts/discover.py
 !/scripts/event_watcher.py
+!/scripts/watch_guard.py
+!/scripts/guard_timer.py
 !/scripts/maafgo_client.py
 !/scripts/np_damage.py
 !/scripts/rotation_queue.py

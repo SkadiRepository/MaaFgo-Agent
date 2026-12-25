@@ -1,0 +1,6 @@
+{
+  "port": 12345,
+  "instance": "example",
+  "task_id": "123456",
+  "stage": "日常周回"
+}

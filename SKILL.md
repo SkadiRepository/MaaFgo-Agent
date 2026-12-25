@@ -21,6 +21,7 @@ MaaFgo 负责周回，脚本负责计算和监听，Agent 负责制定方案、�
 | 配羁绊礼装、安排满绊换人 | [羁绊优化](references/bond-optimization.md)，scripts/bond_optimizer.py；长时间周回用 scripts/rotation_queue.py 提前补候选、换人后重算礼装。使用 FGOBondApp 数据时见[适配器](integrations/fgobondapp/README.md) |
 | 设置次数和补给、统计进度、切换关卡 | [周回设置](references/operations.md)，scripts/task_manager.py |
 | 停止、报错、通知、恢复 | [异常决策](references/recovery.md) + [控制与监听](references/maafgo-control.md)，scripts/event_watcher.py |
+| 长时间挂机、监听意外退出、补报漏掉的通知 | [监听保活](references/watch-guard.md)，scripts/watch_guard.py。经用户同意才注册系统任务；同一任务不重复挂监听。 |
 | 微信或 App 提醒、Server 酱、SendKey | [可选通知模块](integrations/serverchan/README.md)，integrations/serverchan/notify.py |
 
 ## 执行规则

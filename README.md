@@ -13,6 +13,7 @@
 | 估算宝具伤害或模拟整套打法 | [伤害计算](references/damage.md) | 单发估算用本地脚本；完整模拟另用 Chaldea / Laplace |
 | 确定礼装、后排和满绊换人顺序 | [账号数据](references/box-management.md) · [羁绊优化](references/bond-optimization.md) | 自选候选名单或 Box；[FGOBondApp 适配器](integrations/fgobondapp/README.md) 可选 |
 | 查看进度、查找停因、继续周回 | [任务管理](references/operations.md) · [异常处理](references/recovery.md) | 本机状态与日志；自动唤醒需要运行环境支持回调 |
+| 担心监听器意外退出 | [监听保活](references/watch-guard.md) | 可选。交给电脑的任务调度器，恢复后补查任务结果，不自动重开游戏 |
 | 发微信或 App 提醒 | [Server 酱](integrations/serverchan/README.md) | 可选，默认关闭。需自行配置收件渠道和密钥 |
 
 ## 使用前
