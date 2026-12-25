@@ -9,6 +9,7 @@
     "failed",
     "stale",
     "no_clear",
+    "recognition_loop",
     "disconnected",
     "watch_error",
     "stopped_unknown",

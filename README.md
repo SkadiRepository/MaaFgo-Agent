@@ -1,6 +1,9 @@
 # MaaFgo Agent
 
-这套 Skill 教 AI Agent 在电脑上使用 [MaaFgo](https://github.com/xlxyvergil/MaaFgo)。支持安卓模拟器，也支持通过 ADB 连接的安卓手机。
+> **本项目不是 MaaFgo 本体。** 这是一个基于 MaaFgo 的 FGO 集成自动化托管系统 Skill。
+> 如果你要下载或使用 MaaFgo，请前往 [MaaFgo 原项目仓库](https://github.com/xlxyvergil/MaaFgo)。
+
+这套 Skill 教 AI Agent 在电脑上使用 MaaFgo，支持安卓模拟器和通过 ADB 连接的安卓手机。
 
 你可以发一张攻略截图，让 Agent 按你的练度配队、算伤害、写作业，不必先导入完整账号。如果 Agent 还能查看和操作游戏画面，也可以让它按关卡情况推进地图、切换队伍，再交给 MaaFgo 周回。遇到异常，Agent 按你事先给的规则处理。
 

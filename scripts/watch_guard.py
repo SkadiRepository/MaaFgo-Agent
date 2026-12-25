@@ -27,6 +27,7 @@ LABELS = {
     "stopped_unknown": "停止原因待确认",
     "disconnected": "连接中断",
     "stale": "长时间没有新日志，请检查进度",
+    "recognition_loop": "同一识别项持续未命中，请检查游戏画面",
     "no_clear": "日志仍在更新，但长时间未见新的战斗结算，请复核",
     "watch_error": "监听异常",
     "rotation_review": "轮换数据待复核",
@@ -73,6 +74,37 @@ def exclusive(path):
         except OSError as exc:
             raise BlockingIOError("another guard owns the instance") from exc
         yield
+
+
+# Keep receipt times rather than trusting timestamps or counting a backlog as elapsed time.
+_REPEAT_START = re.compile(rb"\[auto_battle_repeat\] start battle_count=\d+\b")
+_TEMPLATE = re.compile(r"\[模板\] (.{1,128}?) 命中: ([01](?:\.\d+)?)/([01](?:\.\d+)?)\s*$")
+
+
+def _cancel_pending(item):
+    for channel, status in item["delivery"].items():
+        if status == "pending":
+            item["delivery"][channel] = "cancelled"
+
+
+def _track_template(state, line, now):
+    match = None
+    if "[模板]".encode() in line:
+        match = _TEMPLATE.search(line[-512:].decode("utf-8", "replace"))
+    streak = state.get("miss_streak")
+    if match and float(match[2]) < float(match[3]):
+        key = hashlib.sha256(match[1].encode()).hexdigest()[:16]
+        if streak and key == streak["key"] and 0 <= now - streak["last"] <= 30:
+            streak["count"] += 1
+            streak["last"] = now
+            return
+        state["miss_streak"] = dict(key=key, count=1, start=now, last=now)
+    else:
+        state.pop("miss_streak", None)
+    if streak:
+        item = state["events"].get("recognition_loop:" + str(state["clear_count"]))
+        if item:
+            _cancel_pending(item)
 
 
 class Guard:
@@ -294,6 +326,11 @@ class Guard:
                     for line in f:
                         if not line.endswith(b"\n"):
                             break
+                        if not s.get("repeat_started") and _REPEAT_START.search(line):
+                            s["repeat_started"] = True
+                            if not s["clear_count"] and "no_clear" not in self.c:
+                                s["clear_at"] = now
+                        _track_template(s, line, now)
                         match = re.search(
                             rb"\[auto_battle_repeat\] Battle (\d+)/(\d+) " + "成功".encode(), line
                         )
@@ -314,16 +351,18 @@ class Guard:
                 # Never retry an obsolete callback after progress resumes.
                 for item in s["events"].values():
                     if item["event"] == "stale" or (advanced and item["event"] == "no_clear"):
-                        for channel, status in item["delivery"].items():
-                            if status == "pending":
-                                item["delivery"][channel] = "cancelled"
+                        _cancel_pending(item)
             stale = self.c.get("stale", 600)
-            limit = self.c.get("no_clear", stale if s["clear_count"] else 0)
+            limit = self.c.get("no_clear", stale if s["clear_count"] or s.get("repeat_started") else 0)
             if not final:
                 if stale and now - s["progress_at"] >= stale:
                     self.event("stale", s["trace_size"])
                 elif limit and s["progress_at"] > s["clear_at"] and now - s["clear_at"] >= limit:
                     self.event("no_clear", s["clear_count"])
+                elif limit and (streak := s.get("miss_streak")):
+                    if (streak["count"] >= 20 and streak["last"] - streak["start"] >= 90
+                            and 0 <= now - streak["last"] <= 15):
+                        self.event("recognition_loop", s["clear_count"])
         if not final and self.c.get("rotation") and not self.s.get("rotation_blocked"):
             try:
                 if self.monitor is None:
