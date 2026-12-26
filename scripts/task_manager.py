@@ -38,7 +38,11 @@ def decide(t, live):
         return dict(report,reason='goal reached')
     if t.get('recover') is not True or live['retries'] >= t['retry_limit']:
         return dict(report,reason='no recovery permission or retries')
-    if live.get('cause') not in ('network_restored','device_restored','rotation_verified'):
+    cause = live.get('cause')
+    if cause == 'inventory_full':
+        if live.get('capacity_verified') is not True:
+            return dict(report,reason='verify inventory capacity')
+    elif cause not in ('network_restored','device_restored','rotation_verified'):
         return dict(report,reason='unverified resolution')
     if live.get('safe_page') is not True or live.get('budget_verified') is not True:
         return dict(report,reason='verify screen and budget')
